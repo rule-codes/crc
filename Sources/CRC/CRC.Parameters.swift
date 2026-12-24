@@ -72,6 +72,13 @@ extension CRC.Parameters {
         return (input == output ? remainder : Self.reflected(remainder, width: width)) ^ final
     }
 
+    @usableFromInline
+    func register(of value: Register) -> Register {
+        let remainder = value ^ final
+        let ordered = input == output ? remainder : Self.reflected(remainder, width: width)
+        return input == .lsb ? ordered : ordered << (Register.bitWidth - Int(clamping: width))
+    }
+
     static func placed(_ value: Register, width: Cardinal, order: Bit.Order) -> Register {
         switch order {
         case .lsb: reflected(value, width: width)

@@ -1,3 +1,4 @@
+import Bit_Pattern
 import Byte
 import CRC
 import Testing
@@ -50,5 +51,27 @@ extension `CRC Tests` {
         #expect(crc.value == CRC<UInt32>.checksum(Self.digits.prefix(4), .v42))
         crc.update(Self.digits.dropFirst(4))
         #expect(crc.value == 0xCBF4_3926)
+    }
+
+    @Test
+    func `a value goes on where it was read`() throws {
+        let sets: [CRC<UInt32>.Parameters?] = [
+            .v42,
+            CRC<UInt32>.Parameters(polynomial: 0x1EDC_6F41, input: .lsb, output: .lsb, initial: .max, final: .max),
+            CRC<UInt32>.Parameters(polynomial: 0x04C1_1DB7, input: .msb, output: .msb, initial: .max, final: 0),
+            CRC<UInt32>.Parameters(polynomial: 0x04C1_1DB7, input: .lsb, output: .msb, initial: .max, final: 0x1234),
+            CRC<UInt32>.Parameters(width: 24, polynomial: 0x86_4CFB, input: .msb, output: .msb, initial: 0xB7_04CE, final: 0),
+            CRC<UInt32>.Parameters(width: 5, polynomial: 0x05, input: .lsb, output: .lsb, initial: 0x1F, final: 0x1F),
+        ]
+        for set in sets {
+            let parameters = try #require(set)
+            for split in 0...Self.digits.count {
+                let first = CRC<UInt32>.checksum(Self.digits[..<split], parameters)
+                var crc = CRC<UInt32>(parameters, resuming: first)
+                #expect(crc.value == first)
+                crc.update(Self.digits[split...])
+                #expect(crc.value == CRC<UInt32>.checksum(Self.digits, parameters))
+            }
+        }
     }
 }

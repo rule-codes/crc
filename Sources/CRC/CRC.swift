@@ -11,6 +11,12 @@ public import Byte
         self.parameters = parameters
         self.register = parameters.start
     }
+
+    @inlinable
+    public init(_ parameters: Parameters, resuming value: Register) {
+        self.parameters = parameters
+        self.register = parameters.register(of: value)
+    }
 }
 
 extension CRC {
