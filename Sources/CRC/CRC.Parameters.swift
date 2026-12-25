@@ -18,6 +18,7 @@ extension CRC {
         @usableFromInline
         let table: [Register]
 
+        @inlinable
         init(
             checked width: Cardinal,
             polynomial: Register,
@@ -38,6 +39,7 @@ extension CRC {
 }
 
 extension CRC.Parameters {
+    @inlinable
     public init?(
         width: Cardinal = Cardinal(UInt(Register.bitWidth)),
         polynomial: Register,
@@ -79,6 +81,7 @@ extension CRC.Parameters {
         return input == .lsb ? ordered : ordered << (Register.bitWidth - Int(clamping: width))
     }
 
+    @inlinable
     static func placed(_ value: Register, width: Cardinal, order: Bit.Order) -> Register {
         switch order {
         case .lsb: reflected(value, width: width)
@@ -86,6 +89,7 @@ extension CRC.Parameters {
         }
     }
 
+    @inlinable
     static func reflected(_ value: Register, width: Cardinal) -> Register {
         var rest = value
         var result = Register.zero
@@ -96,6 +100,7 @@ extension CRC.Parameters {
         return result
     }
 
+    @inlinable
     static func table(_ polynomial: Register, order: Bit.Order) -> [Register] {
         let top = Register(1) << (Register.bitWidth - 1)
         return (0..<256).map { byte in
