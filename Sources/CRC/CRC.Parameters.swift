@@ -40,6 +40,24 @@ extension CRC {
 
 extension CRC.Parameters {
     @inlinable
+    public static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.width == rhs.width && lhs.polynomial == rhs.polynomial && lhs.input == rhs.input
+            && lhs.output == rhs.output && lhs.initial == rhs.initial && lhs.final == rhs.final
+    }
+
+    @inlinable
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(width)
+        hasher.combine(polynomial)
+        hasher.combine(input)
+        hasher.combine(output)
+        hasher.combine(initial)
+        hasher.combine(final)
+    }
+}
+
+extension CRC.Parameters {
+    @inlinable
     public init?(
         width: Cardinal = Cardinal(UInt(Register.bitWidth)),
         polynomial: Register,
@@ -103,8 +121,13 @@ extension CRC.Parameters {
     @inlinable
     static func table(_ polynomial: Register, order: Bit.Order) -> [Register] {
         let top = Register(1) << (Register.bitWidth - 1)
-        return (0..<256).map { byte in
-            var register = order == .lsb ? Register(byte) : Register(byte) << (Register.bitWidth - 8)
+        var table = [Register]()
+        table.reserveCapacity(8 * 256)
+        for byte in 0..<256 {
+            var register =
+                order == .lsb
+                ? Register(truncatingIfNeeded: byte)
+                : Register(truncatingIfNeeded: byte) << (Register.bitWidth - 8)
             for _ in 0..<8 {
                 register =
                     switch order {
@@ -112,7 +135,19 @@ extension CRC.Parameters {
                     case .msb: register & top == 0 ? register << 1 : register << 1 ^ polynomial
                     }
             }
-            return register
+            table.append(register)
         }
+        for index in 256..<(8 * 256) {
+            let previous = table[index - 256]
+            let next =
+                switch order {
+                case .lsb: table[Int(UInt8(truncatingIfNeeded: previous))] ^ (previous >> 8)
+
+                case .msb:
+                    table[Int(UInt8(truncatingIfNeeded: previous >> (Register.bitWidth - 8)))] ^ (previous << 8)
+                }
+            table.append(next)
+        }
+        return table
     }
 }

@@ -75,3 +75,36 @@ extension `CRC Tests` {
         }
     }
 }
+
+extension `CRC Tests` {
+    @Test
+    func `bytes in one stretch give what they give one by one`() throws {
+        try compare(CRC<UInt8>.Parameters(width: 5, polynomial: 0x05, input: .lsb, output: .lsb, initial: 0x1F, final: 0x1F))
+        try compare(CRC<UInt8>.Parameters(polynomial: 0x07, input: .msb, output: .msb, initial: 0, final: 0))
+        try compare(CRC<UInt16>.Parameters(polynomial: 0x1021, input: .msb, output: .msb, initial: .max, final: 0))
+        try compare(CRC<UInt32>.Parameters.v42)
+        try compare(CRC<UInt32>.Parameters(polynomial: 0x04C1_1DB7, input: .msb, output: .msb, initial: .max, final: 0))
+        try compare(
+            CRC<UInt64>.Parameters(polynomial: 0x42F0_E1EB_A9EA_3693, input: .lsb, output: .lsb, initial: .max, final: 0)
+        )
+        try compare(
+            CRC<UInt64>.Parameters(polynomial: 0x42F0_E1EB_A9EA_3693, input: .msb, output: .msb, initial: .max, final: 0)
+        )
+        try compare(
+            CRC<UInt128>.Parameters(polynomial: 0x42F0_E1EB_A9EA_3693, input: .lsb, output: .lsb, initial: .max, final: 0)
+        )
+    }
+
+    private func compare<Register>(_ set: CRC<Register>.Parameters?) throws {
+        let parameters = try #require(set)
+        let bytes = (0..<64).map { UInt8(truncatingIfNeeded: $0 &* 167 &+ 13) }
+        for start in 0..<9 {
+            for end in start...bytes.count {
+                let piece = bytes[start..<end]
+                let oneByOne = CRC.checksum(AnySequence(piece), parameters)
+                #expect(CRC.checksum(piece, parameters) == oneByOne)
+                #expect(CRC.checksum(piece.map(Byte.init(bitPattern:)), parameters) == oneByOne)
+            }
+        }
+    }
+}
