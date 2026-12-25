@@ -81,18 +81,21 @@ extension CRC.Parameters {
         )
     }
 
-    @usableFromInline
+    @inlinable
+    @inline(__always)
     var start: Register {
         Self.placed(initial, width: width, order: input)
     }
 
-    @usableFromInline
+    @inlinable
+    @inline(__always)
     func value(of register: Register) -> Register {
         let remainder = input == .lsb ? register : register >> (Register.bitWidth - Int(clamping: width))
         return (input == output ? remainder : Self.reflected(remainder, width: width)) ^ final
     }
 
-    @usableFromInline
+    @inlinable
+    @inline(__always)
     func register(of value: Register) -> Register {
         let remainder = value ^ final
         let ordered = input == output ? remainder : Self.reflected(remainder, width: width)
