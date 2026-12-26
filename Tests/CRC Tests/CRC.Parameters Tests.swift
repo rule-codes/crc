@@ -32,6 +32,15 @@ extension `CRC.Parameters Tests` {
     }
 
     @Test
+    func `a set equal to another is found where the other was stored`() throws {
+        let parameters = try #require(
+            CRC<UInt32>.Parameters(polynomial: 0x04C1_1DB7, input: .lsb, output: .lsb, initial: .max, final: .max)
+        )
+
+        #expect(Set([parameters]).contains(.v42))
+    }
+
+    @Test
     func `published sets of other widths and orders give their check values`() throws {
         #expect(
             try check(CRC<UInt8>.Parameters(polynomial: 0x07, input: .msb, output: .msb, initial: 0, final: 0)) == 0xF4

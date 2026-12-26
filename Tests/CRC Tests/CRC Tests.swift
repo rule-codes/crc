@@ -78,6 +78,13 @@ extension `CRC Tests` {
 
 extension `CRC Tests` {
     @Test
+    func `bytes of a sequence without one stretch give the published check value`() {
+        let bytes = AnySequence(Self.digits.map(Byte.init(bitPattern:)))
+
+        #expect(CRC<UInt32>.checksum(bytes, .v42) == 0xCBF4_3926)
+    }
+
+    @Test
     func `bytes in one stretch give what they give one by one`() throws {
         try compare(CRC<UInt8>.Parameters(width: 5, polynomial: 0x05, input: .lsb, output: .lsb, initial: 0x1F, final: 0x1F))
         try compare(CRC<UInt8>.Parameters(polynomial: 0x07, input: .msb, output: .msb, initial: 0, final: 0))
