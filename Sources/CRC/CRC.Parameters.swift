@@ -66,10 +66,8 @@ extension CRC.Parameters {
         initial: Register,
         final: Register
     ) {
-        guard width > .zero, let unused = Int(exactly: width).map({ Register.bitWidth - $0 }), unused >= 0 else {
-            return nil
-        }
-        let limit = Register.max >> unused
+        guard width > .zero, Self.unused(width) >= 0 else { return nil }
+        let limit = Register.max >> Self.unused(width)
         guard polynomial <= limit, initial <= limit, final <= limit else { return nil }
         self.init(
             checked: width,
@@ -90,7 +88,7 @@ extension CRC.Parameters {
     @inlinable
     @inline(__always)
     func value(of register: Register) -> Register {
-        let remainder = input == .lsb ? register : register >> (Register.bitWidth - Int(clamping: width))
+        let remainder = input == .lsb ? register : register >> Self.unused(width)
         return (input == output ? remainder : Self.reflected(remainder, width: width)) ^ final
     }
 
@@ -99,14 +97,20 @@ extension CRC.Parameters {
     func register(of value: Register) -> Register {
         let remainder = value ^ final
         let ordered = input == output ? remainder : Self.reflected(remainder, width: width)
-        return input == .lsb ? ordered : ordered << (Register.bitWidth - Int(clamping: width))
+        return input == .lsb ? ordered : ordered << Self.unused(width)
+    }
+
+    @inlinable
+    @inline(__always)
+    static func unused(_ width: Cardinal) -> Int {
+        Register.bitWidth &- Int(clamping: width)
     }
 
     @inlinable
     static func placed(_ value: Register, width: Cardinal, order: Bit.Order) -> Register {
         switch order {
         case .lsb: reflected(value, width: width)
-        case .msb: value << (Register.bitWidth - Int(clamping: width))
+        case .msb: value << Self.unused(width)
         }
     }
 
@@ -114,7 +118,7 @@ extension CRC.Parameters {
     static func reflected(_ value: Register, width: Cardinal) -> Register {
         var rest = value
         var result = Register.zero
-        for _ in 0..<Int(clamping: width) {
+        for _ in 0..<UInt(width) {
             result = result << 1 | rest & 1
             rest >>= 1
         }
@@ -122,35 +126,47 @@ extension CRC.Parameters {
     }
 
     @inlinable
+    @inline(__always)
+    func entry(_ byte: UInt8) -> Register {
+        table[Int(byte)]
+    }
+
+    @inlinable
     static func table(_ polynomial: Register, order: Bit.Order) -> [Register] {
-        let top = Register(1) << (Register.bitWidth - 1)
+        let first = InlineArray<256, Register> { shifted(UInt8(truncatingIfNeeded: $0), polynomial, order: order) }
+        var row = first
         var table = [Register]()
         table.reserveCapacity(8 * 256)
-        for byte in 0..<256 {
-            var register =
-                order == .lsb
-                ? Register(truncatingIfNeeded: byte)
-                : Register(truncatingIfNeeded: byte) << (Register.bitWidth - 8)
-            for _ in 0..<8 {
-                register =
-                    switch order {
-                    case .lsb: register & 1 == 0 ? register >> 1 : register >> 1 ^ polynomial
-                    case .msb: register & top == 0 ? register << 1 : register << 1 ^ polynomial
-                    }
-            }
-            table.append(register)
-        }
-        for index in 256..<(8 * 256) {
-            let previous = table[index - 256]
-            let next =
-                switch order {
-                case .lsb: table[Int(UInt8(truncatingIfNeeded: previous))] ^ (previous >> 8)
+        for place in 0..<8 {
+            for byte in 0..<256 {
+                if place > 0 {
+                    let previous = row[byte]
+                    row[byte] =
+                        switch order {
+                        case .lsb: first[Int(UInt8(truncatingIfNeeded: previous))] ^ (previous >> 8)
 
-                case .msb:
-                    table[Int(UInt8(truncatingIfNeeded: previous >> (Register.bitWidth - 8)))] ^ (previous << 8)
+                        case .msb:
+                            first[Int(UInt8(truncatingIfNeeded: previous >> (Register.bitWidth - 8)))] ^ (previous << 8)
+                        }
                 }
-            table.append(next)
+                table.append(row[byte])
+            }
         }
         return table
+    }
+
+    @inlinable
+    static func shifted(_ byte: UInt8, _ polynomial: Register, order: Bit.Order) -> Register {
+        let top = ~(Register.max >> 1)
+        var register = Register(truncatingIfNeeded: byte)
+        if order == .msb { register <<= Register.bitWidth - 8 }
+        for _ in 0..<8 {
+            register =
+                switch order {
+                case .lsb: register & 1 == 0 ? register >> 1 : register >> 1 ^ polynomial
+                case .msb: register & top == 0 ? register << 1 : register << 1 ^ polynomial
+                }
+        }
+        return register
     }
 }

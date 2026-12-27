@@ -48,13 +48,13 @@ extension CRC {
         switch parameters.input {
         case .lsb:
             for byte in bytes {
-                register = parameters.table[Int(UInt8(truncatingIfNeeded: register) ^ byte)] ^ (register >> 8)
+                register = parameters.entry(UInt8(truncatingIfNeeded: register) ^ byte) ^ (register >> 8)
             }
 
         case .msb:
             for byte in bytes {
                 let top = UInt8(truncatingIfNeeded: register >> (Register.bitWidth - 8))
-                register = parameters.table[Int(top ^ byte)] ^ (register << 8)
+                register = parameters.entry(top ^ byte) ^ (register << 8)
             }
         }
         self.register = register
@@ -75,7 +75,7 @@ extension CRC {
             case .lsb:
                 while offset < whole {
                     let word =
-                        UInt64(littleEndian: unsafe bytes.loadUnaligned(fromByteOffset: offset, as: UInt64.self))
+                        UInt64(littleEndian: unsafe Self.word(bytes, at: offset))
                         ^ UInt64(truncatingIfNeeded: register)
                     register = unsafe Self.sliced(word.byteSwapped, table)
                     offset &+= 8
@@ -84,7 +84,7 @@ extension CRC {
             case .msb:
                 while offset < whole {
                     let word =
-                        UInt64(bigEndian: unsafe bytes.loadUnaligned(fromByteOffset: offset, as: UInt64.self))
+                        UInt64(bigEndian: unsafe Self.word(bytes, at: offset))
                         ^ UInt64(truncatingIfNeeded: register) &<< UInt64(truncatingIfNeeded: 64 &- Register.bitWidth)
                     register = unsafe Self.sliced(word, table)
                     offset &+= 8
@@ -92,20 +92,26 @@ extension CRC {
             }
         }
         self.register = register
-        unsafe update(oneByOne: UnsafeRawBufferPointer(rebasing: bytes[whole...]))
+        unsafe update(oneByOne: UnsafeRawBufferPointer(rebasing: bytes.suffix(bytes.count & 7)))
+    }
+
+    @inlinable
+    @inline(__always)
+    static func word(_ bytes: UnsafeRawBufferPointer, at offset: Int) -> UInt64 {
+        unsafe bytes.loadUnaligned(fromByteOffset: offset, as: UInt64.self)
     }
 
     @inlinable
     @inline(__always)
     static func sliced(_ word: UInt64, _ table: UnsafeBufferPointer<Register>) -> Register {
-        unsafe table[1792 &+ Int(truncatingIfNeeded: word &>> 56)]
-            ^ table[1536 &+ Int(truncatingIfNeeded: word &>> 48 & 0xFF)]
-            ^ table[1280 &+ Int(truncatingIfNeeded: word &>> 40 & 0xFF)]
-            ^ table[1024 &+ Int(truncatingIfNeeded: word &>> 32 & 0xFF)]
-            ^ table[768 &+ Int(truncatingIfNeeded: word &>> 24 & 0xFF)]
-            ^ table[512 &+ Int(truncatingIfNeeded: word &>> 16 & 0xFF)]
-            ^ table[256 &+ Int(truncatingIfNeeded: word &>> 8 & 0xFF)]
-            ^ table[Int(truncatingIfNeeded: word & 0xFF)]
+        unsafe entry(word, 0, table) ^ entry(word, 1, table) ^ entry(word, 2, table) ^ entry(word, 3, table)
+            ^ entry(word, 4, table) ^ entry(word, 5, table) ^ entry(word, 6, table) ^ entry(word, 7, table)
+    }
+
+    @inlinable
+    @inline(__always)
+    static func entry(_ word: UInt64, _ place: Int, _ table: UnsafeBufferPointer<Register>) -> Register {
+        unsafe table[place &* 256 &+ Int(UInt8(truncatingIfNeeded: word &>> UInt64(truncatingIfNeeded: place &* 8)))]
     }
 }
 

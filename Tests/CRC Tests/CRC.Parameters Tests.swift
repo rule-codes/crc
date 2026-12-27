@@ -92,6 +92,17 @@ extension `CRC.Parameters Tests` {
         )
     }
 
+    @Test(arguments: [Bit.Order.lsb, .msb])
+    func `one bit of width with every coefficient set gives the parity of the bytes`(_ order: Bit.Order) throws {
+        let parameters = try #require(
+            CRC<UInt8>.Parameters(width: 1, polynomial: 1, input: order, output: order, initial: 0, final: 0)
+        )
+        for bytes in [[0x00], [0x01], [0x80, 0x03], Array("123456789".utf8)] as [[UInt8]] {
+            let ones = bytes.reduce(0) { $0 + $1.nonzeroBitCount }
+            #expect(CRC.checksum(bytes, parameters) == UInt8(ones % 2))
+        }
+    }
+
     @Test
     func `input and output can have opposite orders`() throws {
         #expect(

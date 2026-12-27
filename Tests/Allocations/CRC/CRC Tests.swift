@@ -5,10 +5,8 @@
     import Testing
 
     extension Allocations {
-        // WHY: set once and never mutated; the optimizer cannot fold the counted call.
-        nonisolated(unsafe) static let polynomial: Swift.UInt32 = 0x04C1_1DB7
-        // WHY: set once and never mutated; the optimizer cannot fold the counted call.
-        nonisolated(unsafe) static let digits = Swift.Array("123456789".utf8)
+        static let polynomial: Swift.UInt32 = 0x04C1_1DB7
+        static let digits = Swift.Array("123456789".utf8)
 
         @Test
         func `CRC.Parameters.init(width:polynomial:input:output:initial:final:) by hand`() {
