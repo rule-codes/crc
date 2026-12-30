@@ -30,7 +30,7 @@ extension CRC {
         let isDone: Void? = bytes.withContiguousStorageIfAvailable { buffer in
             unsafe update(contiguous: UnsafeRawBufferPointer(buffer))
         }
-        if isDone == nil { update(oneByOne: bytes.lazy.map(\.underlying)) }
+        if isDone == nil { update(oneByOne: bytes.lazy.map { $0.underlying }) }
     }
 
     @_disfavoredOverload
