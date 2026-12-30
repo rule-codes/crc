@@ -1,21 +1,21 @@
 [
   {
     "place": "Sources/CRC/CRC.Parameters.swift entry index",
-    "digest": "93e79e23b312f6ca-567ddedfdba8ecf0",
+    "digest": "93e79e23b312f6ca-6641fbf94dd58958",
     "claim": "safe",
     "reason": "The index is a UInt8, so 0 to 255. table is a constant that only init(checked:) writes, with the result of table(_:order:), which appends 8 times 256 entries in its two loops over constant ranges.",
     "writer": 9730
   },
   {
     "place": "Sources/CRC/CRC.swift word unseen",
-    "digest": "c3c7a284d2ecb3f3-6017078e3d203f41",
+    "digest": "c3c7a284d2ecb3f3-00002ee0def19eb7",
     "claim": "safe",
     "reason": "The call reads 8 bytes from offset. Its only caller, update(contiguous:), starts offset at zero, adds 8 a step and calls only while offset < whole, where whole is bytes.count & ~7: a multiple of 8 that is at most the count. So offset + 8 is never past the end, and the read needs no alignment.",
     "writer": 9730
   },
   {
     "place": "Sources/CRC/CRC.swift entry index",
-    "digest": "03075ca8cc815bb8-6017078e3d203f41",
+    "digest": "03075ca8cc815bb8-00002ee0def19eb7",
     "claim": "safe",
     "reason": "sliced(_:_:), the only caller, hands over the constants 0 to 7 as place, and the byte is a UInt8, so the index is at most 7 * 256 + 255 = 2047. The buffer is that of parameters.table, a constant that only init(checked:) writes, with the 8 * 256 entries that table(_:order:) appends.",
     "writer": 9730
